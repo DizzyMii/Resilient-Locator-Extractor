@@ -14,6 +14,12 @@ chrome.runtime.onInstalled.addListener(() => {
     title: 'Get Resilient Locators',
     contexts: ['all']
   });
+  
+  chrome.contextMenus.create({
+    id: 'add-to-batch',
+    title: 'Add to Batch',
+    contexts: ['all']
+  });
 });
 
 // Handle context menu clicks
@@ -32,9 +38,6 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         // Convert attributes object back to Map for scoring
         const attributes = new Map(Object.entries(response.attributes));
         
-        // We need the actual DOM element for structural path generation
-        // Since we can't pass DOM elements, we'll generate locators without it
-        // and use a simplified structural approach
         const locators = generateLocatorsFromData(
           response.tagName,
           attributes,
@@ -45,7 +48,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         storeResults({
           tagName: response.tagName,
           locators: locators,
-          outerHTML: response.outerHTML
+          outerHTML: response.outerHTML,
+          mode: 'single'
         }, tab.id);
         
         // Open popup
@@ -53,6 +57,32 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
       } else {
         storeResults({ error: response?.error || 'Failed to extract element' }, tab.id);
         openPopup();
+      }
+    });
+  }
+  
+  if (info.menuItemId === 'add-to-batch') {
+    // Add element to batch selection
+    chrome.tabs.sendMessage(tab.id, { type: 'ADD_TO_BATCH' }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error('Error:', chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && response.success) {
+        // Show notification
+        chrome.action.setBadgeText({ text: response.count.toString(), tabId: tab.id });
+        chrome.action.setBadgeBackgroundColor({ color: '#667eea' });
+        
+        // Store batch for popup
+        chrome.tabs.sendMessage(tab.id, { type: 'GET_BATCH' }, (batchResponse) => {
+          if (batchResponse && batchResponse.success) {
+            storeResults({
+              mode: 'batch',
+              elements: batchResponse.elements
+            }, tab.id);
+          }
+        });
       }
     });
   }
