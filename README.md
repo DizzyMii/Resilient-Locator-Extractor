@@ -311,6 +311,14 @@ node dist/index.js --html "<button>Test</button>" --selector "button"
 - **Runtime:** Node.js
 - **Virtual DOM:** jsdom
 
+## Contributing
+
+We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+- **Bug reports:** Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md)
+- **Feature requests:** Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md)
+- **Pull requests:** Follow [Conventional Commits](https://www.conventionalcommits.org/)
+
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Kade Heglin
