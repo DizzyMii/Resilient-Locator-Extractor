@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generate Extension Icons</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .icon-preview { margin: 20px 0; }
+    canvas { margin: 10px; border: 1px solid #ccc; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    .instructions { background: #f0f0f0; padding: 15px; border-radius: 8px; margin: 20px 0; }
+  </style>
+</head>
+<body>
+  <h1>Extension Icon Generator</h1>
+  
+  <div class="instructions">
+    <p><strong>Instructions:</strong></p>
+    <ol>
+      <li>Click "Generate Icons" below</li>
+      <li>Right-click each canvas and select "Save image as..."</li>
+      <li>Save as <code>icon16.png</code>, <code>icon48.png</code>, and <code>icon128.png</code></li>
+      <li>Place files in the <code>extension/icons/</code> folder</li>
+    </ol>
+  </div>
+  
+  <button onclick="generateIcons()">Generate Icons</button>
+  
+  <div class="icon-preview">
+    <h3>16x16</h3>
+    <canvas id="icon16" width="16" height="16"></canvas>
+    
+    <h3>48x48</h3>
+    <canvas id="icon48" width="48" height="48"></canvas>
+    
+    <h3>128x128</h3>
+    <canvas id="icon128" width="128" height="128"></canvas>
+  </div>
+  
+  <script>
+    function generateIcons() {
+      const sizes = [16, 48, 128];
+      
+      sizes.forEach(size => {
+        const canvas = document.getElementById(`icon${size}`);
+        const ctx = canvas.getContext('2d');
+        
+        // Background gradient
+        const gradient = ctx.createLinearGradient(0, 0, size, size);
+        gradient.addColorStop(0, '#667eea');
+        gradient.addColorStop(1, '#764ba2');
+        
+        // Rounded rectangle
+        const radius = size * 0.15;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, radius);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        
+        // Text
+        ctx.fillStyle = 'white';
+        ctx.font = `bold ${size * 0.4}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('RL', size / 2, size / 2 + size * 0.05);
+      });
+    }
+    
+    // Auto-generate on load
+    generateIcons();
+  </script>
+</body>
+</html>
