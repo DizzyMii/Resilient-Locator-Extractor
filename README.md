@@ -1,6 +1,6 @@
 # Resilient Locator Extractor
 
-A CLI tool that parses HTML, identifies a target element via CSS selector, and outputs a ranked list of robust locators optimized for test automation stability.
+A CLI tool and Chrome extension that parses HTML, identifies target elements, and outputs ranked locators optimized for test automation stability.
 
 ## Why This Tool?
 
@@ -33,6 +33,69 @@ node dist/index.js --file ./snippet.html --selector "button.login"
 | `--file` | Path to HTML file | One of `--html` or `--file` |
 | `--selector` | CSS selector to identify target element | Yes |
 | `--help` | Show usage information | No |
+
+---
+
+## Chrome Extension
+
+The Chrome extension provides a visual UI for extracting locators directly from any webpage.
+
+### Installation
+
+1. **Generate PNG icons** (required for Chrome):
+   ```bash
+   # Open in browser
+   open extension/icons/generate-icons.html
+   
+   # Right-click each canvas → Save image as:
+   # - icon16.png
+   # - icon48.png  
+   # - icon128.png
+   # Save to extension/icons/
+   ```
+
+2. **Load in Chrome**:
+   - Open `chrome://extensions/`
+   - Enable "Developer mode" (toggle in top-right)
+   - Click "Load unpacked"
+   - Select the `extension/` folder
+
+### Usage
+
+1. Navigate to any webpage
+2. Right-click on any element
+3. Select **"Get Resilient Locators"** from context menu
+4. Click the extension icon to view ranked locators
+5. Click any locator to copy to clipboard
+
+### Extension Features
+
+| Feature | Description |
+|---------|-------------|
+| Right-click extraction | Instantly analyze any element |
+| Visual tier badges | Color-coded by stability |
+| One-click copy | Copy any locator to clipboard |
+| No setup required | Works on any webpage |
+
+### Extension Structure
+
+```
+extension/
+├── manifest.json       # Extension configuration
+├── background.js       # Service worker (context menu + scoring)
+├── content.js          # Element extraction from pages
+├── popup/              # Results display UI
+│   ├── popup.html
+│   ├── popup.css
+│   └── popup.js
+├── icons/              # Extension icons
+└── lib/                # Shared scoring logic
+    ├── scorer.js
+    ├── types.js
+    └── utils.js
+```
+
+---
 
 ## Output Format
 
