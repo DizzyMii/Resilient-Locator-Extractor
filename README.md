@@ -1,32 +1,38 @@
 # Resilient Locator Extractor
 
-A CLI tool that parses HTML, identifies a target element, and outputs a ranked list of robust locators for automation frameworks.
+A CLI tool that parses HTML, identifies a target element via CSS selector, and outputs a ranked list of robust locators optimized for test automation stability.
+
+## Why This Tool?
+
+Test automation often fails due to brittle selectors. This tool analyzes HTML elements and generates locators based on a **resilience hierarchy**—prioritizing attributes that developers intentionally add for testing over fragile structural paths.
 
 ## Installation
 
 ```bash
+git clone <repo-url>
+cd Resilient-Locator-Extractor
 npm install
 npm run build
 ```
 
-## Usage
+## Quick Start
 
 ```bash
 # From HTML string
-npx locator-extract --html "<button data-testid='submit-btn'>Submit</button>" --selector "button"
+node dist/index.js --html "<button data-testid='submit-btn'>Submit</button>" --selector "button"
 
 # From file
-npx locator-extract --file ./snippet.html --selector "button.login"
+node dist/index.js --file ./snippet.html --selector "button.login"
 ```
 
-## Options
+## CLI Options
 
-| Option | Description |
-|--------|-------------|
-| `--html` | Raw HTML string to parse |
-| `--file` | Path to HTML file |
-| `--selector` | CSS selector to identify target element |
-| `--help` | Show usage information |
+| Option | Description | Required |
+|--------|-------------|----------|
+| `--html` | Raw HTML string to parse | One of `--html` or `--file` |
+| `--file` | Path to HTML file | One of `--html` or `--file` |
+| `--selector` | CSS selector to identify target element | Yes |
+| `--help` | Show usage information | No |
 
 ## Output Format
 
@@ -46,44 +52,201 @@ Ranked Locators:
    Structural path (least stable)
 ```
 
-## Locator Tiers
+## Locator Tiers (Resilience Hierarchy)
 
-| Tier | Priority | Attribute | Description |
-|------|----------|-----------|-------------|
-| 1 | Highest | `data-testid`, `data-cy`, `data-qa` | Explicit testing attributes |
-| 2 | High | `aria-label`, `title`, `role` | Accessibility attributes |
-| 3 | Medium | Text content | Semantic text like "Submit" |
-| 4 | Low | `id` | Static IDs (dynamic IDs filtered) |
-| 5 | Lowest | Structural path | CSS path from parent |
+| Tier | Priority | Attribute | Why It's Stable |
+|------|----------|-----------|-----------------|
+| **1** | Highest | `data-testid`, `data-cy`, `data-qa` | Explicitly added for automation—rarely changes |
+| **2** | High | `aria-label`, `title`, `role` | Tied to accessibility compliance |
+| **3** | Medium | Text content | Semantic text like "Submit" or "Log In" |
+| **4** | Low | `id` | Static IDs only—dynamic IDs filtered out |
+| **5** | Lowest | Structural path | Fallback: CSS path based on DOM position |
+
+### Dynamic ID Detection
+
+Tier 4 filters out IDs that appear dynamically generated:
+- IDs with 6+ consecutive digits (e.g., `btn-123456789`)
+- Common in React, Angular, Vue apps
 
 ## Examples
 
-### Button with test ID
+### Example 1: Button with Test ID
+
 ```bash
-npx locator-extract --html "<button data-testid='login-btn' class='btn primary'>Login</button>" --selector "button"
+node dist/index.js --html "<button data-testid='login-btn' class='btn primary'>Login</button>" --selector "button"
 ```
 
-### Form input
-```bash
-npx locator-extract --html "<input type='email' aria-label='Email address' name='email'>" --selector "input"
+**Output:**
+```
+✓ Found target element: <button>
+
+Ranked Locators:
+1. [Tier 1] [data-testid=login-btn]
+   Explicit test attribute: data-testid
+2. [Tier 3] //button[text()='Login']
+   Text content: "Login"
+3. [Tier 5] button.btn
+   Class-based selector
 ```
 
-### Complex nested element
+### Example 2: Form Input with ARIA Label
+
 ```bash
-npx locator-extract --file ./page.html --selector "div.card .submit-button"
+node dist/index.js --html "<input type='email' aria-label='Email address' name='email'>" --selector "input"
+```
+
+**Output:**
+```
+✓ Found target element: <input>
+
+Ranked Locators:
+1. [Tier 2] [aria-label="Email address"]
+   Accessibility attribute: aria-label
+2. [Tier 5] html:nth-child(1) > body:nth-child(2) > input:nth-child(1)
+   Structural path (least stable)
+```
+
+### Example 3: Dynamic ID Filtered Out
+
+```bash
+node dist/index.js --html "<button id='submit-847293847'>Click</button>" --selector "button"
+```
+
+**Output:**
+```
+✓ Found target element: <button>
+
+Ranked Locators:
+1. [Tier 3] //button[text()='Click']
+   Text content: "Click"
+2. [Tier 5] html:nth-child(1) > body:nth-child(2) > button:nth-child(1)
+   Structural path (least stable)
+```
+
+Note: Tier 4 (ID selector) is skipped because `submit-847293847` contains 9 consecutive digits.
+
+### Example 4: From File
+
+Create `login.html`:
+```html
+<!DOCTYPE html>
+<html>
+<body>
+  <form id="login-form">
+    <input type="email" aria-label="Email address" name="email">
+    <input type="password" title="Password" name="password">
+    <button type="submit" data-cy="login-submit" class="btn-primary">Log In</button>
+  </form>
+</body>
+</html>
+```
+
+Run:
+```bash
+node dist/index.js --file login.html --selector "button"
+```
+
+**Output:**
+```
+✓ Found target element: <button>
+
+Ranked Locators:
+1. [Tier 1] [data-cy=login-submit]
+   Explicit test attribute: data-cy
+2. [Tier 3] //button[text()='Log In']
+   Text content: "Log In"
+3. [Tier 5] button.btn-primary
+   Class-based selector
+4. [Tier 5] html:nth-child(1) > body:nth-child(2) > form:nth-child(1) > button:nth-child(3)
+   Structural path (least stable)
+```
+
+## Integration with Test Frameworks
+
+Copy the highest-tier locator into your automation code:
+
+### Playwright
+```javascript
+// Tier 1 (recommended)
+await page.locator('[data-testid=submit-btn]').click();
+
+// Tier 3 (XPath)
+await page.locator('xpath=//button[text()="Submit"]').click();
+```
+
+### Cypress
+```javascript
+// Tier 1
+cy.get('[data-testid=submit-btn]').click();
+
+// Tier 2
+cy.get('[aria-label="Submit form"]').click();
+```
+
+### Selenium (Python)
+```python
+from selenium.webdriver.common.by import By
+
+# Tier 1 (CSS)
+driver.find_element(By.CSS_SELECTOR, '[data-testid=submit-btn]').click()
+
+# Tier 3 (XPath)
+driver.find_element(By.XPATH, '//button[text()="Submit"]').click()
+```
+
+### Puppeteer
+```javascript
+// Tier 1
+await page.click('[data-testid=submit-btn]');
+
+// Tier 2
+await page.click('[aria-label="Submit form"]');
+```
+
+## Project Structure
+
+```
+src/
+├── index.ts           # CLI entry point, argument parsing
+├── parser.ts          # HTML parsing with jsdom
+├── scorer.ts          # Heuristic scoring engine (5 tiers)
+├── locator-generator.ts # Main extraction logic
+├── types.ts           # TypeScript interfaces
+└── utils.ts           # Helpers (ID validation, escaping)
 ```
 
 ## Scope
 
-The MVP handles:
+**Supported:**
 - Static HTML parsing
 - CSS selector targeting
-- Ranked locator output
+- Ranked locator output (CSS + XPath)
+- Dynamic ID detection
 
-The MVP does **not** handle:
-- Shadow DOM
+**Not Supported (MVP):**
+- Shadow DOM traversal
 - Cross-origin iframes
 - Client-side JavaScript rendering
+- Dynamic content loaded via AJAX
+
+## Development
+
+```bash
+# Build
+npm run build
+
+# Run locally (without build)
+npx ts-node src/index.ts --html "<button>Test</button>" --selector "button"
+
+# Run compiled
+node dist/index.js --html "<button>Test</button>" --selector "button"
+```
+
+## Tech Stack
+
+- **Language:** TypeScript
+- **Runtime:** Node.js
+- **Virtual DOM:** jsdom
 
 ## License
 
